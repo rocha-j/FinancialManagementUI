@@ -1,183 +1,247 @@
-<div class="container mt-4">
-  <div class="card shadow-sm">
-    <div
-      class="card-header bg-light d-flex justify-content-between align-items-center"
-    >
-      <h5 class="mb-0">
-        <i class="bi bi-list-ul me-2"></i>
-        Movimentações Financeiras
-      </h5>
+<div class="app-layout">
 
-      <div class="d-flex gap-2">
-        <button class="btn btn-sm btn-outline-dark" (click)="irParaDashboard()">
-          <i class="bi bi-graph-up me-1"></i>
-          Dashboard
-        </button>
+  <!-- Navbar -->
+  <nav class="top-nav">
+    <div class="brand">
+      <div class="brand-icon"><i class="bi bi-wallet2"></i></div>
+      <span class="brand-name">Fin<span>Gest</span></span>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-btn nav-btn-ghost" (click)="irParaDashboard()">
+        <i class="bi bi-graph-up"></i> Dashboard
+      </button>
+      <button class="nav-btn nav-btn-ghost" (click)="exportarExcel()">
+        <i class="bi bi-file-earmark-excel"></i> Excel
+      </button>
+      <button class="nav-btn nav-btn-ghost" (click)="exportarCsv()">
+        <i class="bi bi-filetype-csv"></i> CSV
+      </button>
+      <div class="nav-divider"></div>
+      <button class="nav-btn nav-btn-primary" (click)="novaTransacao()">
+        <i class="bi bi-plus-lg"></i> Nova Transação
+      </button>
+      <button class="nav-btn nav-btn-danger" (click)="sair()" title="Sair">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </div>
+  </nav>
 
-        <button
-          class="btn btn-sm btn-outline-success"
-          (click)="exportarExcel()"
-        >
-          <i class="bi bi-file-earmark-excel me-1"></i>
-          Excel
-        </button>
+  <main class="main-content">
 
-        <button class="btn btn-sm btn-outline-primary" (click)="exportarCsv()">
-          <i class="bi bi-filetype-csv me-1"></i>
-          CSV
-        </button>
-
-        <button class="btn btn-sm btn-primary" (click)="novaCategoria()">
-          <i class="bi bi-plus-circle me-1"></i>
-          Nova Categoria
-        </button>
+    <!-- Summary Cards -->
+    <div class="summary-row">
+      <div class="summary-card">
+        <div class="sc-icon income"><i class="bi bi-arrow-up-circle-fill"></i></div>
+        <div class="sc-body">
+          <div class="sc-label">Receitas</div>
+          <div class="sc-value income">{{ totalReceitas() | currency:'BRL':'symbol' }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-icon expense"><i class="bi bi-arrow-down-circle-fill"></i></div>
+        <div class="sc-body">
+          <div class="sc-label">Despesas</div>
+          <div class="sc-value expense">{{ totalDespesas() | currency:'BRL':'symbol' }}</div>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-icon balance"><i class="bi bi-wallet-fill"></i></div>
+        <div class="sc-body">
+          <div class="sc-label">Saldo</div>
+          <div class="sc-value" [ngClass]="saldo() >= 0 ? 'balance-pos' : 'balance-neg'">
+            {{ saldo() | currency:'BRL':'symbol' }}
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="card-body border-bottom">
-      <div class="row g-3 align-items-end">
-        <div class="col-md-3">
-          <label class="form-label">
-            <i class="bi bi-arrow-left-right me-1"></i>
-            Tipo
-          </label>
-          <select
-            class="form-select"
-            [(ngModel)]="filtroTipo"
-            (change)="aplicarFiltros()"
-          >
-            <option value="">Todos</option>
-            <option value="R">Receita</option>
-            <option value="D">Despesa</option>
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">
-            <i class="bi bi-calendar me-1"></i>
-            Ano
-          </label>
-          <input
-            type="number"
-            class="form-control"
-            placeholder="Ex: 2025"
-            [(ngModel)]="filtroAno"
-            (change)="aplicarFiltros()"
-          />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label">
-            <i class="bi bi-calendar-month me-1"></i>
-            Mês
-          </label>
-          <select
-            class="form-select"
-            [(ngModel)]="filtroMes"
-            (change)="aplicarFiltros()"
-          >
-            <option value="">Todos</option>
-            <option *ngFor="let m of meses" [value]="m.value">
-              {{ m.label }}
-            </option>
-          </select>
-        </div>
+    <!-- Main Card -->
+    <div class="content-card">
 
-        <div class="col-md-3">
-          <button
-            class="btn btn-outline-secondary w-100"
-            (click)="aplicarFiltros()"
-          >
-            <i class="bi bi-x-circle me-1"></i>
-            Limpar filtros
-          </button>
+      <div class="content-card-header">
+        <span class="header-title">
+          <i class="bi bi-list-ul"></i> Movimentações
+        </span>
+        <span style="font-size:12px;color:var(--text-muted)">
+          {{ financas().length }} {{ financas().length === 1 ? 'registro' : 'registros' }}
+        </span>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-section">
+        <div class="filters-grid">
+          <div>
+            <label class="form-label">Tipo</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filtroTipo" (change)="aplicarFiltros()">
+              <option value="">Todos</option>
+              <option value="R">Receita</option>
+              <option value="D">Despesa</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Ano</label>
+            <input
+              type="number"
+              class="form-control form-control-sm"
+              placeholder="Ex: 2025"
+              [(ngModel)]="filtroAno"
+              (change)="aplicarFiltros()"
+            />
+          </div>
+          <div>
+            <label class="form-label">Mês</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filtroMes" (change)="aplicarFiltros()">
+              <option [value]="null">Todos</option>
+              @for (m of meses; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="filter-action">
+            <button class="btn btn-sm btn-outline-warm w-100" (click)="limparFiltros()">
+              <i class="bi bi-x-circle me-1"></i>Limpar
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- Table -->
+      @if (loading) {
+        <div class="loading-overlay">
+          <div class="spinner-border"></div>
+          <span>Carregando movimentações...</span>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="fin-table">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Data</th>
+                <th style="text-align:right">Valor</th>
+                <th style="text-align:center">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of financas(); track item.id) {
+                <tr>
+                  <td>
+                    <span class="type-badge" [ngClass]="item.type === 'R' ? 'income' : 'expense'">
+                      <i class="bi" [ngClass]="item.type === 'R' ? 'bi-arrow-up' : 'bi-arrow-down'"></i>
+                      {{ item.type === 'R' ? 'Receita' : 'Despesa' }}
+                    </span>
+                  </td>
+                  <td style="color:var(--text-muted)">{{ item.description || '—' }}</td>
+                  <td>
+                    <span class="cat-badge" [style.backgroundColor]="categories[item.categoryId]?.color">
+                      {{ categories[item.categoryId]?.name }}
+                    </span>
+                  </td>
+                  <td style="color:var(--text-muted);font-size:12px">{{ item.date | date:'dd/MM/yyyy' }}</td>
+                  <td class="td-amount" [ngClass]="item.type === 'R' ? 'income' : 'expense'">
+                    {{ item.amount | currency:'BRL':'symbol' }}
+                  </td>
+                  <td class="td-actions">
+                    <button class="action-btn edit" (click)="editar(item)" title="Editar">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button
+                      class="action-btn delete ms-1"
+                      (click)="remover(item.id)"
+                      [disabled]="removendoId === item.id"
+                      title="Remover"
+                    >
+                      @if (removendoId === item.id) {
+                        <span class="spinner-border spinner-border-sm" style="width:12px;height:12px;border-width:2px"></span>
+                      } @else {
+                        <i class="bi bi-trash"></i>
+                      }
+                    </button>
+                  </td>
+                </tr>
+              }
+              @if (financas().length === 0) {
+                <tr>
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <i class="bi bi-inbox d-block"></i>
+                      <p>Nenhuma movimentação encontrada</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
     </div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Tipo</th>
-            <th>Descrição</th>
-            <th>Categoria</th>
-            <th>Data</th>
-            <th class="text-end">Valor</th>
-            <th class="text-center">Ações</th>
-          </tr>
-        </thead>
+  </main>
+</div>
 
-        <tbody>
-          @for (item of financas(); track item.id) {
-            <tr>
-              <td>
-                <span
-                  class="badge"
-                  [ngClass]="item.type === 'R' ? 'bg-success' : 'bg-danger'"
-                >
-                  <i
-                    class="bi"
-                    [ngClass]="
-                      item.type === 'R'
-                        ? 'bi-arrow-up-circle'
-                        : 'bi-arrow-down-circle'
-                    "
-                  >
-                  </i>
-                  {{ item.type === "R" ? "Receita" : "Despesa" }}
-                </span>
-              </td>
+<!-- Modal Criar / Editar -->
+@if (modalAberto) {
+  <div class="modal-backdrop-custom" (click)="fecharModal()"></div>
+  <div class="modal-custom" (click)="fecharModal()">
+    <div class="modal-inner" (click)="$event.stopPropagation()">
 
-              <td>
-                {{ item.description || "—" }}
-              </td>
+      <div class="modal-head">
+        <span class="modal-title">
+          <i class="bi" [ngClass]="modalModo === 'criar' ? 'bi-plus-circle' : 'bi-pencil-square'"></i>
+          {{ modalModo === 'criar' ? 'Nova Transação' : 'Editar Transação' }}
+        </span>
+        <button class="modal-close" (click)="fecharModal()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
 
-              <td>
-                <span
-                  class="badge"
-                  [style.backgroundColor]="categories[item.categoryId]?.color"
-                >
-                  {{ categories[item.categoryId]?.name }}
-                </span>
-              </td>
+      <div class="modal-body-custom">
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label">Tipo *</label>
+            <select class="form-select" [(ngModel)]="form.type">
+              <option value="R">Receita</option>
+              <option value="D">Despesa</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Valor *</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background:var(--bg-alt);border-color:var(--beige-warm);color:var(--text-muted);font-size:12px">R$</span>
+              <input type="number" class="form-control" placeholder="0,00" [(ngModel)]="form.amount" min="0.01" step="0.01" />
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Data *</label>
+            <input type="date" class="form-control" [(ngModel)]="form.date" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Categoria *</label>
+            <select class="form-select" [(ngModel)]="form.categoryId">
+              @for (cat of categoriesList; track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Descrição</label>
+            <input type="text" class="form-control" placeholder="Ex: Almoço, salário de janeiro..." [(ngModel)]="form.description" maxlength="200" />
+          </div>
+        </div>
+      </div>
 
-              <td>
-                {{ item.date | date: "dd/MM/yyyy" }}
-              </td>
-
-              <td
-                class="text-end fw-bold"
-                [ngClass]="item.type === 'R' ? 'text-success' : 'text-danger'"
-              >
-                {{ item.amount | currency: "BRL" : "symbol" }}
-              </td>
-
-              <td class="text-center">
-                <button
-                  class="btn btn-sm btn-outline-secondary me-1"
-                  (click)="editar(item)"
-                >
-                  <i class="bi bi-pencil"></i>
-                </button>
-
-                <button
-                  class="btn btn-sm btn-outline-danger"
-                  (click)="remover(item.id)"
-                >
-                  <i class="bi bi-trash"></i>
-                </button>
-              </td>
-            </tr>
+      <div class="modal-foot">
+        <button class="btn btn-sm btn-outline-warm" (click)="fecharModal()" [disabled]="modalSalvando">Cancelar</button>
+        <button class="btn btn-sm btn-brown" (click)="salvarTransacao()" [disabled]="modalSalvando">
+          @if (modalSalvando) {
+            <span class="spinner-border spinner-border-sm me-1" style="width:12px;height:12px"></span>
           }
+          Salvar
+        </button>
+      </div>
 
-          @if (financas().length === 0) {
-            <tr>
-              <td colspan="6" class="text-center text-muted py-4">
-                <i class="bi bi-inbox fs-3 d-block mb-2"></i>
-                Nenhuma movimentação encontrada
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
     </div>
   </div>
-</div>
+}

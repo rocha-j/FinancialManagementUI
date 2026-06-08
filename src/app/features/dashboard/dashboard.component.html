@@ -1,0 +1,209 @@
+<div class="app-layout">
+
+  <!-- Navbar -->
+  <nav class="top-nav">
+    <div class="brand">
+      <div class="brand-icon"><i class="bi bi-wallet2"></i></div>
+      <span class="brand-name">Fin<span>Gest</span></span>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-btn nav-btn-ghost" (click)="voltar()">
+        <i class="bi bi-list-ul"></i> Movimentações
+      </button>
+      <div class="nav-divider"></div>
+      <button class="nav-btn nav-btn-danger" (click)="sair()" title="Sair">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+
+    <!-- Page header + filters -->
+    <div class="page-header">
+      <div class="page-title">
+        <i class="bi bi-graph-up-arrow"></i>
+        Dashboard
+        @if (summary()) {
+          <span style="font-size:14px;font-weight:400;color:var(--text-muted)">
+            — {{ getNomeMes() }} / {{ ano }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <!-- Date filter -->
+    <div class="content-card mb-3">
+      <div class="filters-section">
+        <div class="filters-grid">
+          <div>
+            <label class="form-label">Mês</label>
+            <select class="form-select form-select-sm" [(ngModel)]="mes">
+              @for (m of meses; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Ano</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="ano" placeholder="Ex: 2025" />
+          </div>
+          <div style="padding-top:0">
+            <label class="form-label" style="visibility:hidden">.</label>
+            <button class="btn btn-sm btn-brown w-100" (click)="carregar()" [disabled]="loading">
+              @if (loading) {
+                <span class="spinner-border spinner-border-sm me-1" style="width:12px;height:12px"></span>
+              } @else {
+                <i class="bi bi-search me-1"></i>
+              }
+              Consultar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    @if (loading) {
+      <div class="loading-overlay">
+        <div class="spinner-border"></div>
+        <span>Carregando dados do dashboard...</span>
+      </div>
+    }
+
+    @if (!loading && summary()) {
+      <!-- Summary Cards -->
+      <div class="summary-row">
+        <div class="summary-card">
+          <div class="sc-icon income"><i class="bi bi-arrow-up-circle-fill"></i></div>
+          <div class="sc-body">
+            <div class="sc-label">Receitas</div>
+            <div class="sc-value income">{{ summary()!.receitas | currency:'BRL':'symbol' }}</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-icon expense"><i class="bi bi-arrow-down-circle-fill"></i></div>
+          <div class="sc-body">
+            <div class="sc-label">Despesas</div>
+            <div class="sc-value expense">{{ summary()!.despesas | currency:'BRL':'symbol' }}</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-icon balance"><i class="bi bi-wallet-fill"></i></div>
+          <div class="sc-body">
+            <div class="sc-label">Saldo</div>
+            <div class="sc-value" [ngClass]="summary()!.saldo >= 0 ? 'balance-pos' : 'balance-neg'">
+              {{ summary()!.saldo | currency:'BRL':'symbol' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-row">
+
+        <!-- Donut — Gastos por categoria -->
+        <div class="chart-card">
+          <div class="chart-title">
+            <i class="bi bi-pie-chart-fill"></i> Gastos por Categoria
+          </div>
+          <div class="chart-container">
+            @if (byCategory().length === 0) {
+              <div class="empty-state">
+                <i class="bi bi-inbox d-block"></i>
+                <p>Sem dados de categoria</p>
+              </div>
+            } @else {
+              <canvas #donutCanvas></canvas>
+            }
+          </div>
+        </div>
+
+        <!-- Bar — Receitas vs Despesas -->
+        <div class="chart-card">
+          <div class="chart-title">
+            <i class="bi bi-bar-chart-fill"></i> Receitas vs Despesas
+          </div>
+          <div class="chart-container">
+            <canvas #barCanvas></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Growth + Category list -->
+      <div class="row g-3">
+
+        <!-- Variação -->
+        <div class="col-md-5">
+          <div class="growth-card">
+            <div class="growth-header">
+              <i class="bi bi-activity"></i> Variação mensal
+            </div>
+            <div class="growth-body">
+              <div class="growth-item">
+                <span class="gi-label">Saldo anterior</span>
+                <span class="gi-value gold">
+                  {{ summary()!.saldoAnterio | currency:'BRL':'symbol' }}
+                </span>
+              </div>
+              <div class="growth-item">
+                <span class="gi-label">Diferença</span>
+                <span class="gi-value" [ngClass]="summary()!.diferenca >= 0 ? 'pos' : 'neg'">
+                  {{ summary()!.diferenca >= 0 ? '+' : '' }}{{ summary()!.diferenca | currency:'BRL':'symbol' }}
+                </span>
+              </div>
+              <div class="growth-item">
+                <span class="gi-label">Crescimento</span>
+                <span class="gi-value" [ngClass]="summary()!.percentualCrescimento >= 0 ? 'pos' : 'neg'">
+                  {{ summary()!.percentualCrescimento >= 0 ? '+' : '' }}{{ summary()!.percentualCrescimento | number:'1.1-1' }}%
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category list -->
+        <div class="col-md-7">
+          <div class="growth-card">
+            <div class="growth-header">
+              <i class="bi bi-tags-fill"></i> Detalhe por categoria
+            </div>
+            @if (byCategory().length === 0) {
+              <div class="empty-state" style="padding:2rem">
+                <i class="bi bi-inbox d-block"></i>
+                <p>Sem registros para este período</p>
+              </div>
+            } @else {
+              <ul class="cat-list">
+                @for (cat of byCategory(); track cat.categoryId) {
+                  <li>
+                    <span class="cat-name">
+                      <span class="cat-dot" [style.backgroundColor]="getCategoryColor(cat.categoryId)"></span>
+                      {{ getCategoryName(cat.categoryId) }}
+                    </span>
+                    <span class="cat-total">
+                      {{ cat.total | currency:'BRL':'symbol' }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+
+    <!-- Empty state (no data yet) -->
+    @if (!loading && !summary()) {
+      <div class="content-card">
+        <div class="empty-state" style="padding:4rem">
+          <i class="bi bi-bar-chart d-block"></i>
+          <p>Selecione um mês e ano e clique em <strong>Consultar</strong></p>
+        </div>
+      </div>
+    }
+
+  </main>
+</div>
